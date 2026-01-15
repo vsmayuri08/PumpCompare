@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fuel Price Comparator India</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d27;
+      --card2: #20243a;
+      --border: #2a2d3e;
+      --text: #f0f0f0;
+      --muted: #8b8fa8;
+      --accent: #00d4aa;
+      --accent2: #7c6af7;
+      --danger: #ff6b6b;
+      --yellow: #ffd166;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 2.5rem; }
+    .header-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    header h1 { font-size: 2rem; font-weight: 600; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+    .live-badge { display: inline-flex; align-items: center; gap: 6px; background: #1a2e2a; border: 1px solid var(--accent); color: var(--accent); font-size: 0.75rem; padding: 4px 12px; border-radius: 20px; margin-top: 10px; }
+    .live-dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 1rem; }
+
+    .city-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: end; }
+    .vs { font-size: 0.85rem; font-weight: 600; color: var(--muted); padding-bottom: 12px; text-align: center; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    select {
+      width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 0.95rem; background: var(--card2); color: var(--text);
+      cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238b8fa8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center;
+      transition: border-color 0.2s;
+    }
+    select:focus { outline: none; border-color: var(--accent); }
+
+    .fuel-tabs { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+    .fuel-tab { padding: 8px 20px; border-radius: 8px; border: 1px solid var(--border); background: transparent; font-family: inherit; font-size: 0.9rem; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+    .fuel-tab:hover { border-color: var(--accent); color: var(--accent); }
+    .fuel-tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+    .price-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; }
+    .price-box { background: var(--card2); border-radius: 14px; padding: 1.25rem; text-align: center; border: 2px solid transparent; transition: all 0.3s; }
+    .price-box.cheaper { border-color: var(--accent); box-shadow: 0 0 20px rgba(0,212,170,0.15); }
+    .price-box.pricier { border-color: var(--danger); opacity: 0.8; }
+    .price-box .city { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .price-box .price { font-size: 2rem; font-weight: 600; }
+    .price-box.cheaper .price { color: var(--accent); }
+    .price-box.pricier .price { color: var(--danger); }
+    .price-box .unit { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .price-box .badge { display: inline-block; margin-top: 8px; font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 6px; background: var(--accent); color: #000; }
+
+    .diff-center { text-align: center; }
+    .diff-num { font-size: 1.2rem; font-weight: 600; color: var(--yellow); }
+    .diff-label { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+    .stat-box { background: var(--card2); border-radius: 10px; padding: 12px; text-align: center; }
+    .stat-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.1rem; font-weight: 600; }
+    .stat-value.green { color: var(--accent); }
+    .stat-value.red { color: var(--danger); }
+    .stat-value.yellow { color: var(--yellow); }
+
+    .all-fuels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .fuel-cell { background: var(--card2); border-radius: 10px; padding: 12px; text-align: center; border: 1px solid var(--border); transition: all 0.2s; }
+    .fuel-cell:hover { border-color: var(--accent2); }
+    .fuel-cell .fc-city { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .fuel-cell .fc-price { font-size: 1.05rem; font-weight: 600; }
+    .fuel-cell.cheaper-cell .fc-price { color: var(--accent); }
+    .fuel-cell.pricier-cell .fc-price { color: var(--danger); }
+
+    .grid-header { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+    .grid-header span { text-align: center; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+    .savings-box { background: linear-gradient(135deg, #0d2e26, #1a1d27); border: 1px solid var(--accent); border-radius: 14px; padding: 1.25rem; }
+    .savings-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .savings-row label { white-space: nowrap; min-width: 80px; }
+    input[type=range] { flex: 1; accent-color: var(--accent); }
+    .savings-amount { font-size: 1.8rem; font-weight: 600; color: var(--accent); text-align: center; margin-top: 0.5rem; }
+    .savings-sub { font-size: 0.82rem; color: var(--muted); text-align: center; margin-top: 4px; }
+    .litre-val { font-weight: 600; color: var(--accent); min-width: 50px; text-align: right; }
+
+    footer { text-align: center; margin-top: 2rem; font-size: 0.78rem; color: var(--muted); }
+    footer span { color: var(--accent); }
+
+    @media (max-width: 500px) {
+      .city-row, .price-row { grid-template-columns: 1fr; }
+      .vs { display: none; }
+      .stats-grid, .all-fuels-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-icon">⛽</div>
+    <h1>PumpCompare</h1>
+    <p>Compare petrol, diesel &amp; CNG prices across Indian cities</p>
+    <div class="live-badge"><div class="live-dot"></div> Live Prices — February 2026</div>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Select cities to compare</div>
+    <div class="city-row">
+      <div>
+        <label for="city1">City 1</label>
+        <select id="city1" onchange="fetchPrices()">
+          {% for key, name in cities.items() %}
+          <option value="{{ key }}" {% if key == 'chennai' %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="vs">VS</div>
+      <div>
+        <label for="city2">City 2</label>
+        <select id="city2" onchange="fetchPrices()">
+          {% for key, name in cities.items() %}
+          <option value="{{ key }}" {% if key == 'mumbai' %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Choose fuel type</div>
+    <div class="fuel-tabs">
+      <button class="fuel-tab active" onclick="setFuel('petrol', this)">🛢 Petrol</button>
+      <button class="fuel-tab" onclick="setFuel('diesel', this)">🚛 Diesel</button>
+      <button class="fuel-tab" onclick="setFuel('cng', this)">🌿 CNG</button>
+    </div>
+    <div class="price-row">
+      <div class="price-box" id="box1">
+        <div class="city" id="box1-city">Chennai</div>
+        <div class="price" id="box1-price">₹—</div>
+        <div class="unit" id="box1-unit">per litre</div>
+      </div>
+      <div class="diff-center">
+        <div class="diff-num" id="diff-num">—</div>
+        <div class="diff-label">difference</div>
+      </div>
+      <div class="price-box" id="box2">
+        <div class="city" id="box2-city">Mumbai</div>
+        <div class="price" id="box2-price">₹—</div>
+        <div class="unit" id="box2-unit">per litre</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">💰 Savings calculator</div>
+    <div class="savings-box">
+      <div class="savings-row">
+        <label style="color:var(--muted); font-size:0.85rem;">Litres / fill</label>
+        <input type="range" min="5" max="60" value="40" step="1" id="litres" oninput="updateSavings()"/>
+        <span class="litre-val" id="litre-val">40L</span>
+      </div>
+      <div class="savings-amount" id="savings-amount">₹0.00</div>
+      <div class="savings-sub" id="savings-sub">saved per fill in the cheaper city</div>
+      <div class="savings-sub" style="margin-top:6px;" id="savings-annual">— saved per year (assuming weekly fills)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Quick stats</div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Cheapest petrol</div>
+        <div class="stat-value green" id="stat-cheapest">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Most expensive</div>
+        <div class="stat-value red" id="stat-priciest">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Avg across cities</div>
+        <div class="stat-value yellow" id="stat-avg">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">All fuel prices at a glance</div>
+    <div class="grid-header">
+      <span>⛽ Petrol /L</span>
+      <span>🚛 Diesel /L</span>
+      <span>🌿 CNG /kg</span>
+    </div>
+    <div class="all-fuels-grid" id="all-fuels"></div>
+    <p style="font-size:0.72rem; color:var(--muted); margin-top:1rem; text-align:right;">* Indicative prices as of May 2026</p>
+  </div>
+
+  <footer>Fuel Price Comparator India</footer>
+</div>
+
+<script>
+  let currentFuel = 'petrol';
+  let lastData = null;
+  const units = { petrol: 'per litre', diesel: 'per litre', cng: 'per kg' };
+
+  const allPrices = {{ all_prices | tojson }};
+
+  function setFuel(fuel, btn) {
+    currentFuel = fuel;
+    document.querySelectorAll('.fuel-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (lastData) renderComparison(lastData);
+    updateSavings();
+  }
+
+  async function fetchPrices() {
+    const c1 = document.getElementById('city1').value;
+    const c2 = document.getElementById('city2').value;
+    const res = await fetch(`/api/prices?city1=${c1}&city2=${c2}`);
+    lastData = await res.json();
+    renderComparison(lastData);
+    updateSavings();
+    updateStats();
+  }
+
+  function renderComparison(data) {
+    const f = currentFuel;
+    const p1 = data.city1[f];
+    const p2 = data.city2[f];
+    const cheaper = data.comparison[f + '_cheaper'];
+    const diff = data.comparison[f + '_diff'];
+
+    document.getElementById('box1-city').textContent  = data.city1.name;
+    document.getElementById('box1-price').textContent = '₹' + p1.toFixed(2);
+    document.getElementById('box1-unit').textContent  = units[f];
+    document.getElementById('box2-city').textContent  = data.city2.name;
+    document.getElementById('box2-price').textContent = '₹' + p2.toFixed(2);
+    document.getElementById('box2-unit').textContent  = units[f];
+
+    const box1 = document.getElementById('box1');
+    const box2 = document.getElementById('box2');
+    box1.className = 'price-box';
+    box2.className = 'price-box';
+    document.querySelectorAll('.badge').forEach(b => b.remove());
+
+    if (cheaper === 'city1') {
+      box1.classList.add('cheaper'); box2.classList.add('pricier');
+      const b = document.createElement('div'); b.className = 'badge'; b.textContent = '✓ cheaper'; box1.appendChild(b);
+      document.getElementById('diff-num').textContent = '₹' + diff.toFixed(2);
+    } else if (cheaper === 'city2') {
+      box2.classList.add('cheaper'); box1.classList.add('pricier');
+      const b = document.createElement('div'); b.className = 'badge'; b.textContent = '✓ cheaper'; box2.appendChild(b);
+      document.getElementById('diff-num').textContent = '₹' + diff.toFixed(2);
+    } else {
+      document.getElementById('diff-num').textContent = '₹0.00';
+    }
+
+    const fuels = ['petrol', 'diesel', 'cng'];
+    const comp = data.comparison;
+    const grid = document.getElementById('all-fuels');
+    grid.innerHTML = '';
+    ['city1', 'city2'].forEach(cityKey => {
+      fuels.forEach(fu => {
+        const cheaperKey = comp[fu + '_cheaper'];
+        const isCheaper = cheaperKey === cityKey;
+        const isPricier  = cheaperKey !== 'same' && cheaperKey !== cityKey;
+        const cell = document.createElement('div');
+        cell.className = 'fuel-cell' + (isCheaper ? ' cheaper-cell' : isPricier ? ' pricier-cell' : '');
+        cell.innerHTML = `<div class="fc-city">${data[cityKey].name}</div><div class="fc-price">₹${data[cityKey][fu].toFixed(2)}</div>`;
+        grid.appendChild(cell);
+      });
+    });
+  }
+
+  function updateSavings() {
+    if (!lastData) return;
+    const litres = parseInt(document.getElementById('litres').value);
+    document.getElementById('litre-val').textContent = litres + 'L';
+    const f = currentFuel;
+    const diff = lastData.comparison[f + '_diff'];
+    const saved = diff * litres;
+    const annual = saved * 52;
+    document.getElementById('savings-amount').textContent = '₹' + saved.toFixed(2);
+    document.getElementById('savings-annual').textContent = '₹' + annual.toFixed(0) + ' saved per year (weekly fills)';
+  }
+
+  function updateStats() {
+    const petrolPrices = Object.values(allPrices).map(c => ({ name: c.name, price: c.petrol }));
+    const cheapest = petrolPrices.reduce((a, b) => a.price < b.price ? a : b);
+    const priciest = petrolPrices.reduce((a, b) => a.price > b.price ? a : b);
+    const avg = petrolPrices.reduce((s, c) => s + c.price, 0) / petrolPrices.length;
+    document.getElementById('stat-cheapest').textContent = cheapest.name + ' ₹' + cheapest.price.toFixed(2);
+    document.getElementById('stat-priciest').textContent = priciest.name + ' ₹' + priciest.price.toFixed(2);
+    document.getElementById('stat-avg').textContent = '₹' + avg.toFixed(2);
+  }
+
+  fetchPrices();
+</script>
+</body>
+</html>
